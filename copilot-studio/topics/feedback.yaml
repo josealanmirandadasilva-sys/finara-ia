@@ -1,0 +1,52 @@
+kind: AdaptiveDialog
+beginDialog:
+  kind: OnActivity
+  id: main
+  condition: =!IsBlank(System.Activity.Value.MessageEvent) && Text(System.Activity.Value.MessageEvent) = "AnswerFeedback"
+  type: Message
+  actions:
+    - kind: SetVariable
+      id: setVariable_pCqDOR
+      displayName: Definir valor da variável Prompt
+      variable: Topic.VarPergunta
+      value: =Text(System.Activity.Value.Prompt)
+
+    - kind: SetVariable
+      id: setVariable_gqraf0
+      displayName: Definir valor da variável Resposta
+      variable: Topic.VarResposta
+      value: =Text(System.Activity.Value.Response)
+
+    - kind: SetVariable
+      id: setVariable_HPhA1T
+      variable: Topic.VarAcao
+      value: =Text(System.Activity.Value.Like)
+
+    - kind: InvokeFlowAction
+      id: invokeFlowAction_6oJVgp
+      input:
+        binding:
+          text: =Topic.VarPergunta
+          text_1: =Topic.VarResposta
+          text_2: =Topic.VarAcao
+
+      output: {}
+      flowId: f16b5e24-a44f-f111-bec7-6045bd0742a0
+
+    - kind: ConditionGroup
+      id: conditionGroup_81HH0c
+      conditions:
+        - id: conditionItem_ykkcfK
+          condition: =Topic.VarAcao = Text(true)
+          actions:
+            - kind: SendActivity
+              id: sendActivity_mMkBE9
+              activity: ✅ Obrigado pelo seu feedback! Fico feliz em saber que conseguimos te ajudar. Se precisar de mais alguma coisa, estaremos por aqui.
+
+      elseActions:
+        - kind: SendActivity
+          id: sendActivity_6GnMJa
+          activity: 😔 Obrigado pelo seu feedback! Lamentamos que não tenhamos conseguido resolver o seu problema dessa vez. Vamos usar isso para melhorar. Se quiser, pode nos descrever melhor o que aconteceu ficaremos felizes em tentar novamente.
+
+inputType: {}
+outputType: {}

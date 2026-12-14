@@ -1,0 +1,50 @@
+kind: AdaptiveDialog
+beginDialog:
+  kind: OnRecognizedIntent
+  id: main
+  intent:
+    displayName: Reset
+    triggerQueries:
+      - resetar
+      - voltar
+      - menu
+      - início
+      - recomeçar
+      - voltar ao menu
+      - começar de novo
+      - reiniciar
+
+  actions:
+    - kind: SetVariable
+      id: setVariable_resettando
+      variable: Global.VarResettando
+      value: =true
+
+    - kind: SetVariable
+      id: setVariable_reset_topico
+      variable: Global.VarTopico
+      value: =Blank()
+
+    - kind: SetVariable
+      id: setVariable_reset_contexto
+      variable: Global.VarContexto
+      value: =Blank()
+
+    - kind: SetVariable
+      id: setVariable_reset_pergunta
+      variable: Global.VarPerguntaUsuario
+      value: =Blank()
+
+    - kind: SetVariable
+      id: setVariable_reset_atividade
+      variable: Global.VarUltimaAtividade
+      value: =Blank()
+
+    - kind: SetVariable
+      id: setVariable_reset_resettando
+      variable: Global.VarResettando
+      value: =false
+
+    - kind: BeginDialog
+      id: 4KvqW7
+      dialog: copilots_header_f4b98.topic.Inicial

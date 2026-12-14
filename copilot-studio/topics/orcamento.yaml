@@ -1,0 +1,271 @@
+kind: AdaptiveDialog
+modelDescription: |-
+  Este tópico é responsável por atender dúvidas e solicitações dos usuários relacionadas a orçamento, finanças e assuntos correlatos. 
+
+  Sempre que a pergunta estiver relacionada a temas financeiros, este tópico deverá ser acionado automaticamente.
+
+  Veja o que o usuário estiver solicitando e atenda da melhor forma
+beginDialog:
+  kind: OnRecognizedIntent
+  id: main
+  condition: =Global.VarTopico = "Orcamento" && IsBlank(System.Activity.Text) = false && !Global.VarResettando
+  intent: {}
+  actions:
+    - kind: ConditionGroup
+      id: conditionGroup_interceptaReset
+      conditions:
+        - id: cond_usuarioQuerResetar
+          condition: =Lower(Trim(System.Activity.Text)) = "resetar" || Lower(Trim(System.Activity.Text)) = "voltar" || Lower(Trim(System.Activity.Text)) = "menu" || Lower(Trim(System.Activity.Text)) = "início" || Lower(Trim(System.Activity.Text)) = "recomeçar" || Lower(Trim(System.Activity.Text)) = "voltar ao menu" || Lower(Trim(System.Activity.Text)) = "começar de novo" || Lower(Trim(System.Activity.Text)) = "reiniciar"
+          actions:
+            - kind: BeginDialog
+              id: desviaParaResetDefinitivo
+              dialog: copilots_header_f4b98.topic.Reset
+
+            - kind: EndDialog
+              id: interrompeAposResetInicial
+
+    - kind: ConditionGroup
+      id: conditionGroup_bloqueiaBotao
+      conditions:
+        - id: cond_textoVazio
+          condition: =IsBlank(System.Activity.Text)
+          actions:
+            - kind: EndDialog
+              id: encerraFeedback
+
+    - kind: ConditionGroup
+      id: conditionGroup_F04FIT
+      conditions:
+        - id: conditionItem_semContexto
+          condition: =IsBlank(Global.VarContexto)
+          actions:
+            - kind: Question
+              id: question_t03L8g
+              interruptionPolicy:
+                allowInterruption: false
+
+              variable: Topic.PerguntaAtual
+              prompt: Ótimo! Pode me contar o que está precisando saber sobre o orçamento. 😊
+              entity: StringPrebuiltEntity
+
+            - kind: ConditionGroup
+              id: conditionGroup_verificaReset
+              conditions:
+                - id: conditionItem_querResetar
+                  condition: =Lower(Topic.PerguntaAtual) = "resetar" || Lower(Topic.PerguntaAtual) = "voltar" || Lower(Topic.PerguntaAtual) = "menu" || Lower(Topic.PerguntaAtual) = "início" || Lower(Topic.PerguntaAtual) = "recomeçar" || Lower(Topic.PerguntaAtual) = "voltar ao menu" || Lower(Topic.PerguntaAtual) = "começar de novo" || Lower(Topic.PerguntaAtual) = "reiniciar"
+                  actions:
+                    - kind: BeginDialog
+                      id: wnItX8
+                      dialog: copilots_header_f4b98.topic.Reset
+
+                    - kind: EndDialog
+                      id: encerraAposReset
+
+            - kind: SetVariable
+              id: setVariable_pergunta_primeira
+              variable: Global.VarPerguntaUsuario
+              value: =Topic.PerguntaAtual
+
+            - kind: InvokeFlowAction
+              id: invokeFlowAction_semContexto
+              input:
+                binding:
+                  text: =Topic.PerguntaAtual
+
+              output:
+                binding:
+                  resposta: Topic.Resposta
+
+              flowId: 2918580b-0b53-f111-bec6-002248081f70
+
+            - kind: SendActivity
+              id: sendActivity_semContexto
+              activity:
+                text:
+                  - "{Topic.Resposta}"
+                attachments:
+                  - kind: AdaptiveCardTemplate
+                    cardContent: |-
+                      ={
+                        type: "AdaptiveCard",
+                        version: "1.5",
+                        body: [
+                          {
+                            type: "TextBlock",
+                            text: "Resposta gerada, por favor, avalie-a",
+                            weight: "lighter",
+                            size: "Small",
+                            color: "Accent"
+                          },
+                          {
+                            type: "ColumnSet",
+                            columns: [
+                              {
+                                type: "Column",
+                                width: "auto",
+                                items: [
+                                  {
+                                    type: "ActionSet",
+                                    actions: [
+                                      {
+                                        type: "Action.Submit",
+                                        title: "✅ Resolveu!",
+                                        style: "positive",
+                                        data: {
+                                          MessageEvent: "AnswerFeedback",
+                                          Like: true,
+                                          Prompt: Topic.PerguntaAtual,
+                                          Response: Topic.Resposta
+                                        }
+                                      }
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                type: "Column",
+                                width: "auto",
+                                items: [
+                                  {
+                                    type: "ActionSet",
+                                    actions: [
+                                      {
+                                        type: "Action.Submit",
+                                        title: "❌ Não resolveu",
+                                        style: "destructive",
+                                        data: {
+                                          MessageEvent: "AnswerFeedback",
+                                          Like: false,
+                                          Prompt: Topic.PerguntaAtual,
+                                          Response: Topic.Resposta
+                                        }
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+
+            - kind: SetVariable
+              id: setVariable_gera_contexto
+              variable: Global.VarContexto
+              value: "=\"Pergunta: \" & Global.VarPerguntaUsuario & \" | Resposta: \" & Topic.Resposta"
+
+            - kind: EndDialog
+              id: mataExecucaoDaRodada
+
+        - id: conditionItem_comContexto
+          condition: =!IsBlank(Global.VarContexto)
+          actions:
+            - kind: ConditionGroup
+              id: conditionGroup_interceptaResetNoContexto
+              conditions:
+                - id: cond_usuarioQuerResetarNoContexto
+                  condition: =Lower(Trim(System.Activity.Text)) = "resetar" || Lower(Trim(System.Activity.Text)) = "voltar" || Lower(Trim(System.Activity.Text)) = "menu" || Lower(Trim(System.Activity.Text)) = "início" || Lower(Trim(System.Activity.Text)) = "recomeçar" || Lower(Trim(System.Activity.Text)) = "voltar ao menu" || Lower(Trim(System.Activity.Text)) = "começar de novo" || Lower(Trim(System.Activity.Text)) = "reiniciar"
+                  actions:
+                    - kind: BeginDialog
+                      id: desviaParaResetDefinitivoNoContexto
+                      dialog: copilots_header_f4b98.topic.Reset
+
+                    - kind: EndDialog
+                      id: encerraFluxoAposResetContexto
+
+            - kind: SetVariable
+              id: setVariable_pergunta_atual
+              variable: Global.VarPerguntaUsuario
+              value: =System.Activity.Text
+
+            - kind: InvokeFlowAction
+              id: invokeFlowAction_NzGHCv
+              input:
+                binding:
+                  text: =Global.VarPerguntaUsuario
+                  text_1: =Global.VarContexto
+
+              output:
+                binding:
+                  resposta: Topic.Resposta
+
+              flowId: 46469525-1055-f111-bec7-6045bd0742a0
+
+            - kind: SendActivity
+              id: sendActivity_comContexto
+              activity:
+                text:
+                  - "{Topic.Resposta}"
+                attachments:
+                  - kind: AdaptiveCardTemplate
+                    cardContent: |-
+                      ={
+                        type: "AdaptiveCard",
+                        version: "1.5",
+                        body: [
+                          {
+                            type: "TextBlock",
+                            text: "Resposta gerada, por favor, avalie-a",
+                            weight: "lighter",
+                            size: "Small",
+                            color: "Accent"
+                          },
+                          {
+                            type: "ColumnSet",
+                            columns: [
+                              {
+                                type: "Column",
+                                width: "auto",
+                                items: [
+                                  {
+                                    type: "ActionSet",
+                                    actions: [
+                                      {
+                                        type: "Action.Submit",
+                                        title: "✅ Resolveu!",
+                                        style: "positive",
+                                        data: {
+                                          MessageEvent: "AnswerFeedback",
+                                          Like: true,
+                                          Prompt: Global.VarPerguntaUsuario,
+                                          Response: Topic.Resposta
+                                        }
+                                      }
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                type: "Column",
+                                width: "auto",
+                                items: [
+                                  {
+                                    type: "ActionSet",
+                                    actions: [
+                                      {
+                                        type: "Action.Submit",
+                                        title: "❌ Não resolveu",
+                                        style: "destructive",
+                                        data: {
+                                          MessageEvent: "AnswerFeedback",
+                                          Like: false,
+                                          Prompt: Global.VarPerguntaUsuario,
+                                          Response: Topic.Resposta
+                                        }
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+
+            - kind: SetVariable
+              id: setVariable_acumula_contexto
+              variable: Global.VarContexto
+              value: "=Global.VarContexto & \" | Pergunta: \" & Global.VarPerguntaUsuario & \" | Resposta: \" & Topic.Resposta"
+
+inputType: {}
+outputType: {}

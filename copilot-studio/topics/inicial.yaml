@@ -1,0 +1,57 @@
+kind: AdaptiveDialog
+beginDialog:
+  kind: OnRecognizedIntent
+  id: main
+  condition: =IsBlank(Global.VarTopico) || Global.VarTopico = "Menu"
+  intent: {}
+  actions:
+    - kind: SetVariable
+      id: setVariable_limpa_contexto_inicial
+      variable: Global.VarContexto
+      value: =Blank()
+
+    - kind: SetVariable
+      id: setVariable_limpa_pergunta_inicial
+      variable: Global.VarPerguntaUsuario
+      value: =Blank()
+
+    - kind: Question
+      id: question_d4J1Sp
+      interruptionPolicy:
+        allowInterruption: true
+
+      variable: init:Topic.VarResposta
+      prompt: Olá! Sou a **Finara**, sua assistente inteligente de finanças. Estou aqui para tirar suas dúvidas sobre gestão financeira de projetos e muito mais. Como posso te ajudar hoje?
+      entity:
+        kind: EmbeddedEntity
+        definition:
+          kind: ClosedListEntity
+          items:
+            - id: Dúvidas sobre o Orçamento
+              displayName: Dúvidas sobre o Orçamento
+
+            - id: Dúvidas sobre Processos
+              displayName: Dúvidas sobre Processos
+
+    - kind: ConditionGroup
+      id: conditionGroup_qbfUMf
+      conditions:
+        - id: conditionItem_TNqst7
+          condition: =Topic.VarResposta = 'copilots_header_f4b98.topic.Inicial.main.question_d4J1Sp'.'Dúvidas sobre o Orçamento'
+          actions:
+            - kind: SetVariable
+              id: setVariable_define_topico_orc
+              variable: Global.VarTopico
+              value: Orcamento
+
+            - kind: BeginDialog
+              id: lQF69B
+              dialog: copilots_header_f4b98.topic.Oramento
+
+        - id: conditionItem_kgWT6T
+          condition: =Topic.VarResposta = 'copilots_header_f4b98.topic.Inicial.main.question_d4J1Sp'.'Dúvidas sobre Processos'
+          actions:
+            - kind: SetVariable
+              id: setVariable_define_topico_proc
+              variable: Global.VarTopico
+              value: Processos

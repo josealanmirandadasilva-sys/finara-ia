@@ -1,0 +1,259 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "new_sharedcommondataserviceforapps_e4515"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
+      },
+      "shared_powerbi": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "new_sharedpowerbi_b8a62"
+        },
+        "api": {
+          "name": "shared_powerbi"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        }
+      },
+      "triggers": {
+        "manual": {
+          "metadata": {
+            "operationMetadataId": "c4793720-1564-4fd5-b5de-f849f331bf53"
+          },
+          "type": "Request",
+          "kind": "Skills",
+          "inputs": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "text": {
+                  "description": "Insira sua entrada",
+                  "title": "Pergunta",
+                  "type": "string",
+                  "x-ms-content-hint": "TEXT",
+                  "x-ms-dynamically-added": true
+                },
+                "text_1": {
+                  "description": "Insira sua entrada",
+                  "title": "Contexto",
+                  "type": "string",
+                  "x-ms-content-hint": "TEXT",
+                  "x-ms-dynamically-added": true
+                }
+              },
+              "required": [
+                "text",
+                "text_1"
+              ]
+            }
+          }
+        }
+      },
+      "actions": {
+        "Executar_uma_solicitação_query": {
+          "runAfter": {},
+          "metadata": {
+            "flowSystemMetadata": {
+              "portalOperationId": "aibuilderpredict_customprompt",
+              "portalOperationGroup": "aibuilder",
+              "portalOperationApiDisplayNameOverride": "AI Builder",
+              "portalOperationIconOverride": "https://content.powerapps.com/resource/makerx/static/pauto/images/designeroperations/aibuilderIcon2026.8e878397.png",
+              "portalOperationBrandColorOverride": "#0A76C4",
+              "portalOperationApiTierOverride": "Standard"
+            },
+            "operationMetadataId": "a58323a9-62bd-4817-8dee-763f19448baa"
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps",
+              "operationId": "aibuilderpredict_customprompt",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
+            "parameters": {
+              "recordId": "<ID_PROMPT_GERADOR_DAX>",
+              "item/requestv2/Pergunta": "@triggerBody()?['text']"
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        },
+        "Executar_uma_consulta_em_um_conjuntos_de_dados": {
+          "runAfter": {
+            "Executar_uma_solicitação_contexto": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "2396bb6b-de84-4512-b3de-04c8cb019196"
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_powerbi",
+              "operationId": "ExecuteDatasetQuery",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_powerbi"
+            },
+            "parameters": {
+              "groupid": "<ID_WORKSPACE_POWERBI>",
+              "datasetid": "<ID_DATASET_POWERBI>",
+              "specification/query": "@outputs('Executar_uma_solicitação_query')?['body/responsev2/predictionOutput/text']",
+              "specification/serializerSettings/includeNulls": false
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        },
+        "Compor": {
+          "runAfter": {
+            "Executar_uma_consulta_em_um_conjuntos_de_dados": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "105e5647-f603-4a7d-b125-eb1c3a6ddfa9"
+          },
+          "type": "Compose",
+          "inputs": "@string(outputs('Executar_uma_consulta_em_um_conjuntos_de_dados')?['body/firstTableRows'])"
+        },
+        "Executar_uma_solicitação_geraçao_de_resposta": {
+          "runAfter": {
+            "Compor_mês_anterior": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "flowSystemMetadata": {
+              "portalOperationId": "aibuilderpredict_customprompt",
+              "portalOperationGroup": "aibuilder",
+              "portalOperationApiDisplayNameOverride": "AI Builder",
+              "portalOperationIconOverride": "https://content.powerapps.com/resource/makerx/static/pauto/images/designeroperations/aibuilderIcon2026.8e878397.png",
+              "portalOperationBrandColorOverride": "#0A76C4",
+              "portalOperationApiTierOverride": "Standard"
+            },
+            "operationMetadataId": "9f93dffb-d280-4631-a43e-dc488c5af03d"
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps",
+              "operationId": "aibuilderpredict_customprompt",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
+            "parameters": {
+              "recordId": "<ID_PROMPT_RESPOSTA_COM_CONTEXTO>",
+              "item/requestv2/Tabela_20JSON": "@outputs('Compor')",
+              "item/requestv2/Contexto": "@outputs('Executar_uma_solicitação_contexto')?['body/responsev2/predictionOutput/text']",
+              "item/requestv2/Pergunta": "@triggerBody()?['text']",
+              "item/requestv2/M_eas_20Atual": "@outputs('Compor_mês')",
+              "item/requestv2/M_eas_20Anterior": "@outputs('Compor_mês_anterior')"
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        },
+        "Responder_ao_agente": {
+          "runAfter": {
+            "Executar_uma_solicitação_geraçao_de_resposta": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "6b299708-3ffd-4cf7-85a8-cb564cf5b8ce"
+          },
+          "type": "Response",
+          "kind": "Skills",
+          "inputs": {
+            "statusCode": 200,
+            "body": {
+              "resposta": "@{outputs('Executar_uma_solicitação_geraçao_de_resposta')?['body/responsev2/predictionOutput/text']}"
+            },
+            "schema": {
+              "type": "object",
+              "properties": {
+                "resposta": {
+                  "title": "Resposta",
+                  "x-ms-dynamically-added": true,
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "Compor_mês": {
+          "runAfter": {
+            "Compor": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "ca3b3ec0-3df3-4ada-b54a-eb685cb6ac5a"
+          },
+          "type": "Compose",
+          "inputs": "@toUpper(formatDateTime(utcNow(), 'MMMM'))"
+        },
+        "Compor_mês_anterior": {
+          "runAfter": {
+            "Compor_mês": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "b4a01a62-3470-4763-94f2-39d7958867e1"
+          },
+          "type": "Compose",
+          "inputs": "@toUpper(formatDateTime(addToTime(utcNow(), -1, 'Month'), 'MMMM'))"
+        },
+        "Executar_uma_solicitação_contexto": {
+          "runAfter": {
+            "Executar_uma_solicitação_query": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "flowSystemMetadata": {
+              "portalOperationId": "aibuilderpredict_customprompt",
+              "portalOperationGroup": "aibuilder",
+              "portalOperationApiDisplayNameOverride": "AI Builder",
+              "portalOperationIconOverride": "https://content.powerapps.com/resource/makerx/static/pauto/images/designeroperations/aibuilderIcon2026.8e878397.png",
+              "portalOperationBrandColorOverride": "#0A76C4",
+              "portalOperationApiTierOverride": "Standard"
+            },
+            "operationMetadataId": "ece1ca7f-28a2-4506-a1e4-1f8d07fc6cf1"
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps",
+              "operationId": "aibuilderpredict_customprompt",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
+            "parameters": {
+              "recordId": "<ID_PROMPT_COMPRESSOR_CONTEXTO>",
+              "item/requestv2/Contexto": "@triggerBody()?['text_1']"
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        }
+      },
+      "outputs": {}
+    },
+    "templateName": ""
+  },
+  "schemaVersion": "1.0.0.0"
+}
